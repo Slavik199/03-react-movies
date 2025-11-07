@@ -1,35 +1,104 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import './App.css';
+import { useState } from 'react';
+import { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 
-function App() {
-  const [count, setCount] = useState(0)
+
+import SearchBar from './components/SearchBar/SearchBar';
+import MovieGrid from './components/MovieGrid/MovieGrid';
+import Loader from './components/Loader/Loader';
+import ErrorMessage from './components/ErrorMessage/ErrorMessage';
+import MovieModal from './components/MovieModal/MovieModal';
+
+
+import { fetchMovies } from './services/movieService';
+
+
+import type { Movie } from './types/movie';
+
+export default function App() {
+  const [movies, setMovies] = useState<Movie[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+  const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
+
+  const handleSearch = async (query: string) => {
+    if (!query.trim()) return;
+
+    setLoading(true);
+    setError(false);
+    setMovies([]);
+
+    try {
+      const results = await fetchMovies(query);
+      setMovies(results);
+
+      if (results.length === 0) {
+        toast.error('No movies found for your request.');
+      }
+    } catch (err) {
+      console.error(err);
+      setError(true);
+      toast.error('There was an error, please try again...');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const openModal = (movie: Movie) => setSelectedMovie(movie);
+  const closeModal = () => setSelectedMovie(null);
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div className="app">
+      {/* Хедер з пошуком */}
+      <SearchBar onSubmit={handleSearch} />
+
+      {/* Основний контент */}
+      <main>
+        {loading && <Loader />}
+        {error && <ErrorMessage />}
+        {!loading && !error && movies.length > 0 && (
+          <MovieGrid movies={movies} onSelect={openModal} />
+        )}
+      </main>
+
+      {/* Модалка */}
+      {selectedMovie && (
+        <MovieModal movie={selectedMovie} onClose={closeModal} />
+      )}
+
+      {/* Тости */}
+      <Toaster
+        position="top-center"
+        toastOptions={{
+          duration: 4000,
+          style: {
+            background: '#363636',
+            color: '#fff',
+          },
+        }}
+      />
+    </div>
+  );
 }
 
-export default App
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
